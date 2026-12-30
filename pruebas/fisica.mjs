@@ -30,6 +30,12 @@ caja.cambiarPeso({ KG: 5.5 }); ver('caja: GM negativo con el peso alto', GM(caja
 // 2. El barco.
 const nuevo = (o = {}, mar = calma) => Fisica.crearBarco(Casco.crearCasco(), mar, { ...CONFIG.barco, ...o });
 let b = nuevo(); const gm = GM(b), l0 = b.lecturas();
+{ // el casco debe ser estanco y simetrico: cada arista, una vez en cada sentido; cada punto, con su espejo
+  const { vertices: ve, triangulos: tr } = Casco.crearCasco(), ar = new Map();
+  for (const t of tr) t.forEach((a, i) => { const k = a + '>' + t[(i + 1) % 3]; ar.set(k, (ar.get(k) || 0) + 1); });
+  ver('casco: aristas abiertas', [...ar].filter(([k, n]) => n !== 1 || ar.get(k.split('>').reverse().join('>')) !== 1).length, 0, 0);
+  ver('casco: puntos sin espejo', ve.filter((p) => !ve.some((o) => o[0] === p[0] && o[1] === p[1] && o[2] === -p[2])).length, 0, 0);
+}
 console.log('     barco: calado', l0.calado.toFixed(2), 'GM', gm.toFixed(2), 'KB', (b.empuje.centro[1] + l0.calado).toFixed(2), 'XB', b.empuje.centro[0].toFixed(2));
 if (toca('calma')) {
 correr(b, 300); const l = b.lecturas();
@@ -43,7 +49,7 @@ ver('periodo de balance', cruces[2] - cruces[1], 2 * Math.PI * Math.sqrt((0.38 *
 if (toca('peso')) {
 b = nuevo(); b.cambiarPeso({ ZG: 0.2 }); correr(b, 300);
 ver('peso 20 cm a estribor: tan(escora) = GG1 / GM', b.lecturas().escora, Math.atan(0.2 / gm) * 180 / Math.PI, 0.15);
-b = nuevo(); b.cambiarPeso({ KG: 16 }); b.aplicarFuerza([0, 0, 3000], [0, 16, 0], 2); correr(b, 400);
+b = nuevo(); b.cambiarPeso({ KG: 16 }); b.aplicarFuerza([0, 0, 3000], [0, 22, 0], 2); correr(b, 400);
 console.log('     KG 16 tras un empujon: escora', b.lecturas().escora.toFixed(1)); if (Math.abs(b.lecturas().escora) < 3) mal++;
 }
 if (toca('olas')) for (const [altura, longitud, direccion] of [[2, 160, 35], [5, 200, 90], [8, 200, 0]]) {

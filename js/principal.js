@@ -24,8 +24,8 @@
   const ponKG = control('kg', barco.G[1], 'm', 1, (v) => barco.cambiarPeso({ KG: v }));
   $('empujar').addEventListener('click', () => {
     const p = barco.punto([0, 0, 1]), o = barco.punto([0, 0, 0]), d = [p[0] - o[0], p[2] - o[2]], n = Math.hypot(...d) || 1;
-    const F = barco.toneladas * 0.9; // kN, de babor a estribor, a la altura de la cubierta
-    barco.aplicarFuerza([F * d[0] / n, 0, F * d[1] / n], [0, casco.puntal, 0], 2);
+    const F = barco.toneladas * 0.9; // kN, de babor a estribor, siempre 6.5 m por encima de G: si pasara por G, no lo haria girar
+    barco.aplicarFuerza([F * d[0] / n, 0, F * d[1] / n], [0, barco.G[1] + 6.5, 0], 2);
   });
   $('reiniciar').addEventListener('click', () => { // vuelve al peso inicial; deja el mar como este
     barco.toneladas = CONFIG.barco.toneladas; barco.G = [0, CONFIG.barco.KG, 0]; ponPeso(barco.toneladas); ponKG(barco.G[1]); barco.reiniciar();
