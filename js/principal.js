@@ -10,7 +10,25 @@
   const camara = Camara.crearCamara($('lienzo'), escena.scene, { lado: escena.tierra.lado, suelo: escena.mapaDeAlturas(), bloqueada: () => ayuda.open });
   const centro = new THREE.Vector3(CONFIG.fondeadero.x, 8, CONFIG.fondeadero.z);
   const lejos = 520 * Math.min(1.8, Math.max(1, 0.9 * innerHeight / innerWidth)); // en una pantalla vertical, mas lejos
-  camara.empezar(new THREE.Vector3(0.638, 0.352, 0.685).normalize().multiplyScalar(lejos).add(centro), centro);
+  const casa = new THREE.Vector3(0.638, 0.352, 0.685).normalize().multiplyScalar(lejos).add(centro);
+  const primeraVez = camara.empezar(casa, centro);
+  const ambiente = Ambiente.crearAmbiente(escena.scene, escena.cuerpo, barco, mar);
+
+  // Entrada: la camara sale de la proa y se aleja hasta la vista inicial. Solo la primera vez, o con #entrada en la direccion.
+  let entrada = null;
+  if ((primeraVez || location.hash === '#entrada') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    entrada = { t: 0, dura: 11 }; document.body.classList.add('entrada');
+    const saltar = () => { if (entrada) { entrada = null; document.body.classList.remove('entrada'); } };
+    for (const e of ['pointerdown', 'wheel', 'keydown']) addEventListener(e, saltar, { capture: true, once: true });
+  }
+  function moverEntrada(dt) {
+    entrada.t += Math.min(0.05, dt);
+    const k = Math.min(1, entrada.t / entrada.dura), s = k * k * k * (k * (6 * k - 15) + 10), mezcla = (a, b) => a + (b - a) * s;
+    const alcance = Math.max(1, lejos / 520), az = mezcla(1.28, 0.75), alt = mezcla(0.07, 0.36), dist = mezcla(165 * alcance, lejos);
+    const c = new THREE.Vector3(centro.x + mezcla(72, 0), mezcla(11, 8), centro.z);
+    camara.mirar(new THREE.Vector3(Math.sin(az) * Math.cos(alt), Math.sin(alt), Math.cos(az) * Math.cos(alt)).multiplyScalar(dist).add(c), c);
+    if (k === 1) { entrada = null; document.body.classList.remove('entrada'); }
+  }
   $('centrar').addEventListener('click', camara.centrar);
   $('verAyuda').addEventListener('click', () => ayuda.showModal());
   ayuda.addEventListener('click', (e) => { if (e.target === ayuda || e.target.id === 'cerrarAyuda') ayuda.close(); });
@@ -36,6 +54,7 @@
   $('reiniciar').addEventListener('click', () => { // vuelve al peso inicial; deja el mar como este
     barco.toneladas = CONFIG.barco.toneladas; barco.G = [0, CONFIG.barco.KG, 0]; ponPeso(barco.toneladas); ponKG(barco.G[1]); barco.reiniciar();
   });
+  escena.flechas.visible = $('fuerzas').checked;
   $('fuerzas').addEventListener('change', (e) => { escena.flechas.visible = e.target.checked; });
 
   $('plegar').addEventListener('click', () => { // solo se ve en pantallas pequenas
@@ -57,8 +76,9 @@
   function cuadro(ahora) {
     const dt = Math.max(0, (ahora - antes) / 1000); antes = ahora;
     if (!ayuda.open) pendiente += Math.min(0.1, dt); // con la ayuda abierta, el barco espera
-    camara.avanzar(dt);
+    if (entrada) moverEntrada(dt); else camara.avanzar(dt);
     while (pendiente >= PASO) { barco.paso(PASO); pendiente -= PASO; }
+    ambiente.avanzar();
     escena.dibujar(barco, mar, camara.camara);
     if (ahora - lectura > 150) { lectura = ahora; leer(); }
     requestAnimationFrame(cuadro);

@@ -4,7 +4,7 @@ Un buque tanque low poly que flota de verdad: la presión del agua se suma en ca
 
 **Abrir:** https://apedarned.github.io/ship-simulator/
 
-También funciona sin internet: descargar la carpeta y abrir `index.html` con doble clic.
+También funciona sin internet: descargar la carpeta y abrir `index.html` con doble clic. En Windows, `Abrir simulador.cmd` abre además [Claude Code](https://claude.com/claude-code) al lado y recarga la página al cambiar un archivo.
 
 - Cámara: arrastrar gira, Mayús + arrastrar o W A S D desplazan, rueda o Z / X acercan y alejan. En el teléfono, un dedo gira y dos desplazan y acercan. El botón **?** lo explica.
 - Subir la altura del centro de gravedad y pulsar **Empujar** para ver cuándo deja de ser estable.

@@ -58,9 +58,9 @@
       inicio = [pos.clone(), centro.clone()];
       try {
         const s = JSON.parse(sessionStorage.getItem(CLAVE));
-        if (s && [...s.pos, ...s.centro].every(Number.isFinite)) return mirar(new THREE.Vector3(...s.pos), new THREE.Vector3(...s.centro));
+        if (s && [...s.pos, ...s.centro].every(Number.isFinite)) { mirar(new THREE.Vector3(...s.pos), new THREE.Vector3(...s.centro)); return false; }
       } catch { /* vista inicial */ }
-      centrar();
+      centrar(); return true; // primera vez
     }
     function centrar() { mirar(...inicio); }
 

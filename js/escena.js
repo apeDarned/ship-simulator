@@ -99,17 +99,20 @@
       for (let k = 0; k < borde.length - 1; k++) idx.push(borde[k], borde[k + 1], S + k, borde[k + 1], S + k + 1, S + k);
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, facetado({ color: tierra.color, roughness: 0.18, metalness: 0.05, transparent: true, opacity: tierra.opacidad, depthWrite: false }));
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.length).fill(1), 3)); // crestas claras, valles oscuros
+      const m = new THREE.Mesh(g, facetado({ vertexColors: true, color: tierra.color, roughness: 0.18, metalness: 0.05, transparent: true, opacity: tierra.opacidad, depthWrite: false }));
       m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
       agua = { g, S };
     }
     function moverAgua(mar, t) {
-      const a = agua.g.attributes.position.array;
+      const a = agua.g.attributes.position.array, col = agua.g.attributes.color.array;
       for (let v = 0; v < agua.S; v++) { // el rizo de 40 cm es solo un adorno: la fisica no lo ve
         const rizo = 0.4 * Math.sin(t * 1.7 + azar(v * 12.9898) * 6.283);
-        a[3 * v + 1] = mar.superficie(a[3 * v], a[3 * v + 2], t) + rizo;
+        const h = mar.superficie(a[3 * v], a[3 * v + 2], t), claro = 1 + Math.max(-0.22, Math.min(0.5, 0.13 * h + 0.12 * rizo));
+        a[3 * v + 1] = h + rizo;
+        col[3 * v] = claro * claro; col[3 * v + 1] = claro; col[3 * v + 2] = claro;
       }
-      agua.g.attributes.position.needsUpdate = true;
+      agua.g.attributes.position.needsUpdate = agua.g.attributes.color.needsUpdate = true;
     }
 
     // ---------- barco ----------
@@ -172,7 +175,7 @@
       flechaG(barco.pos, barco.toneladas * Fisica.G * escala); flechaB(barco.empuje.centro, Math.max(0, barco.empuje.fuerza[1]) * escala);
       renderer.render(scene, camara);
     }
-    return { cargarTerreno, crearAgua, crearNave, dibujar, mapaDeAlturas, flechas, tierra, scene };
+    return { cargarTerreno, crearAgua, crearNave, dibujar, mapaDeAlturas, flechas, tierra, scene, cuerpo };
   }
   globalThis.Escena = { crearEscena };
 })();

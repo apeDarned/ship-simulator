@@ -42,6 +42,13 @@
   #ayuda thead th { border: 0; font-weight: 600; opacity: 0.7; }
   #cerrarAyuda { width: 100%; margin-top: 12px; }
   @media (max-width: 600px) { #ayuda table { font-size: 13px; } }
+  .panel, #iconos { transition: opacity 1.2s; }
+  .entrada .panel, .entrada #iconos { opacity: 0; pointer-events: none; }
+  #titulo { position: fixed; left: 0; right: 0; top: 13%; text-align: center; color: #fffdf7; text-shadow: 0 2px 18px #22384f99; pointer-events: none; opacity: 0; transition: opacity 1.2s; }
+  .entrada #titulo { opacity: 1; }
+  #titulo h1 { margin: 0; font-size: clamp(26px, 6.4vw, 60px); font-weight: 700; letter-spacing: 0.06em; }
+  #titulo p { margin: 4px 0 0; font-size: clamp(15px, 2.2vw, 21px); }
+  #fallo { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(560px, calc(100vw - 48px)); padding: 12px 16px; border-radius: 10px; background: #7d1d1d; color: #fff; z-index: 9; user-select: text; }
   #aviso { position: fixed; right: 12px; bottom: 12px; color: #a11; }
 </style>
 </head>
@@ -62,8 +69,9 @@
   <label class="fila">Peso del barco <span id="pesoV"></span><input type="range" id="peso" min="12000" max="62000" step="500"></label>
   <label class="fila">Altura del centro de gravedad <span id="kgV"></span><input type="range" id="kg" min="6" max="18" step="0.1"></label>
   <div class="botones"><button id="empujar">Empujar</button><button id="reiniciar">Reiniciar</button></div>
-  <label><input type="checkbox" id="fuerzas" checked> Ver <b class="g">peso</b> y <b class="b">empuje</b></label>
+  <label><input type="checkbox" id="fuerzas"> Ver <b class="g">peso</b> y <b class="b">empuje</b></label>
 </div>
+<div id="titulo"><h1>GUADALUPE VICTORIA II</h1><p>Simulador de flotación</p></div>
 <div id="iconos">
   <button id="centrar" aria-label="Centrar" title="Volver a la vista inicial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
   <button id="verAyuda" aria-label="Ayuda" title="Cómo mover la cámara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8.800a4 4 0 1 1 6.300 3.300c-1.500 1-2.300 1.700-2.300 3.400"/><path d="M12 19.800v.1"/></svg></button>
@@ -81,6 +89,7 @@
   <button id="cerrarAyuda">Cerrar</button>
 </div></dialog>
 <div id="aviso"></div>
+<script src="js/vivo.js"></script>
 <script src="lib/three-0.187.0.js"></script>
 <script src="js/config.js"></script>
 <script src="js/terreno.js"></script>
@@ -88,6 +97,7 @@
 <script src="js/casco.js"></script>
 <script src="js/fisica.js"></script>
 <script src="js/escena.js"></script>
+<script src="js/ambiente.js"></script>
 <script src="js/camara.js"></script>
 <script src="js/principal.js"></script>
 </body>
