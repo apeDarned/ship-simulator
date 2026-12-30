@@ -19,25 +19,6 @@
     Object.assign(sol.shadow.camera, { left: -860, right: 860, top: 860, bottom: -860, near: 20, far: 2000 });
     scene.add(sol);
 
-    // Camara: arrastrar = girar, rueda = acercar, boton derecho o Mayus = desplazar.
-    const camara = new THREE.PerspectiveCamera(40, 1, 5, 8000);
-    const orbita = { az: 0.75, alt: 0.36, dist: 520, centro: new THREE.Vector3() };
-    const dedos = new Map(); let separacion = 0;
-    lienzo.addEventListener('contextmenu', (e) => e.preventDefault());
-    lienzo.addEventListener('pointerdown', (e) => { lienzo.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); separacion = 0; });
-    for (const f of ['pointerup', 'pointercancel']) lienzo.addEventListener(f, (e) => { dedos.delete(e.pointerId); separacion = 0; });
-    const acercar = (k) => { orbita.dist = Math.min(2800, Math.max(120, orbita.dist * k)); };
-    lienzo.addEventListener('pointermove', (e) => {
-      const antes = dedos.get(e.pointerId); if (!antes) return;
-      const dx = e.clientX - antes[0], dy = e.clientY - antes[1]; dedos.set(e.pointerId, [e.clientX, e.clientY]);
-      if (dedos.size === 2) { const [a, b] = [...dedos.values()], s = Math.hypot(a[0] - b[0], a[1] - b[1]); if (separacion) acercar(separacion / s); separacion = s; return; }
-      if (e.buttons & 2 || e.shiftKey) {
-        const k = orbita.dist / 900, s = Math.sin(orbita.az), c = Math.cos(orbita.az);
-        orbita.centro.x -= (dx * c + dy * s) * k; orbita.centro.z -= (-dx * s + dy * c) * k;
-      } else { orbita.az -= dx * 0.006; orbita.alt = Math.min(1.5, Math.max(-0.12, orbita.alt + dy * 0.005)); }
-    });
-    lienzo.addEventListener('wheel', (e) => { e.preventDefault(); acercar(Math.exp(e.deltaY * 0.001)); }, { passive: false });
-
     // ---------- terreno ----------
     const terreno = new THREE.Group(); scene.add(terreno);
     const tierra = { lado: 1200, fondo: -75, color: '#3d8fc6', opacidad: 0.8 };
@@ -79,6 +60,30 @@
       const caja = new THREE.Box3().setFromObject(gltf.scene);
       tierra.lado = (datos?.size ?? 40) * k; tierra.fondo = caja.min.y;
       if (datos?.water) { tierra.color = datos.water.color; tierra.opacidad = datos.water.opacity; }
+    }
+
+    // Mapa de alturas (terreno y muelle, o el agua si esta mas alta), para que la camara no se meta en la tierra.
+    function mapaDeAlturas() {
+      const N = 120, L = tierra.lado, alto = new Float32Array(N * N), v = [0, 1, 2].map(() => new THREE.Vector3());
+      const a = (x) => (x / L + 0.5) * N - 0.5;
+      terreno.updateMatrixWorld(true);
+      terreno.traverse((m) => {
+        if (!m.isMesh) return;
+        const p = m.geometry.attributes.position, ix = m.geometry.index, n = ix ? ix.count : p.count;
+        for (let t = 0; t < n; t += 3) {
+          v.forEach((q, k) => q.fromBufferAttribute(p, ix ? ix.getX(t + k) : t + k).applyMatrix4(m.matrixWorld));
+          const [A, B, C] = v, det = (B.z - C.z) * (A.x - C.x) + (C.x - B.x) * (A.z - C.z);
+          if (Math.abs(det) < 1e-6 || Math.max(A.y, B.y, C.y) <= 0) continue;
+          const x = v.map((q) => a(q.x)), z = v.map((q) => a(q.z));
+          for (let j = Math.max(0, Math.ceil(Math.min(...z))); j <= Math.min(N - 1, Math.max(...z)); j++) for (let i = Math.max(0, Math.ceil(Math.min(...x))); i <= Math.min(N - 1, Math.max(...x)); i++) {
+            const X = ((i + 0.5) / N - 0.5) * L, Z = ((j + 0.5) / N - 0.5) * L;
+            const s = ((B.z - C.z) * (X - C.x) + (C.x - B.x) * (Z - C.z)) / det, r = ((C.z - A.z) * (X - C.x) + (A.x - C.x) * (Z - C.z)) / det;
+            if (s >= -1e-6 && r >= -1e-6 && s + r <= 1 + 1e-6) alto[j * N + i] = Math.max(alto[j * N + i], s * A.y + r * B.y + (1 - s - r) * C.y);
+          }
+        }
+      });
+      const celda = (x) => Math.min(N - 1, Math.max(0, Math.floor((x / L + 0.5) * N)));
+      return (x, z) => alto[celda(z) * N + celda(x)];
     }
 
     // ---------- agua ----------
@@ -157,7 +162,7 @@
     };
     const flechaG = flecha('#e0342b', -1), flechaB = flecha('#1fa35a', 1);
 
-    function dibujar(barco, mar) {
+    function dibujar(barco, mar, camara) {
       const w = lienzo.clientWidth, h = lienzo.clientHeight, pr = renderer.getPixelRatio();
       if (lienzo.width !== Math.floor(w * pr) || lienzo.height !== Math.floor(h * pr)) { renderer.setSize(w, h, false); camara.aspect = w / h; camara.updateProjectionMatrix(); }
       moverAgua(mar, barco.t);
@@ -165,11 +170,9 @@
       cuerpo.position.set(-barco.G[0], -barco.G[1], -barco.G[2]);
       const escala = 45 / (CONFIG.barco.toneladas * Fisica.G);
       flechaG(barco.pos, barco.toneladas * Fisica.G * escala); flechaB(barco.empuje.centro, Math.max(0, barco.empuje.fuerza[1]) * escala);
-      const { az, alt, dist, centro } = orbita;
-      camara.position.set(centro.x + dist * Math.sin(az) * Math.cos(alt), Math.max(8, centro.y + dist * Math.sin(alt)), centro.z + dist * Math.cos(az) * Math.cos(alt));
-      camara.lookAt(centro); renderer.render(scene, camara);
+      renderer.render(scene, camara);
     }
-    return { cargarTerreno, crearAgua, crearNave, dibujar, orbita, flechas, tierra, scene };
+    return { cargarTerreno, crearAgua, crearNave, dibujar, mapaDeAlturas, flechas, tierra, scene };
   }
   globalThis.Escena = { crearEscena };
 })();

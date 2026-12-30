@@ -6,8 +6,14 @@
   const escena = Escena.crearEscena($('lienzo'));
   try { await escena.cargarTerreno(); } catch (e) { $('aviso').textContent = 'No se pudo leer el terreno: ' + e.message; }
   escena.crearAgua(); escena.crearNave(casco);
-  escena.orbita.centro.set(CONFIG.fondeadero.x, 8, CONFIG.fondeadero.z);
-  escena.orbita.dist *= Math.min(1.8, Math.max(1, 0.9 * innerHeight / innerWidth)); // en una pantalla vertical, mas lejos
+  const ayuda = $('ayuda'), { THREE } = TB_THREE;
+  const camara = Camara.crearCamara($('lienzo'), escena.scene, { lado: escena.tierra.lado, suelo: escena.mapaDeAlturas(), bloqueada: () => ayuda.open });
+  const centro = new THREE.Vector3(CONFIG.fondeadero.x, 8, CONFIG.fondeadero.z);
+  const lejos = 520 * Math.min(1.8, Math.max(1, 0.9 * innerHeight / innerWidth)); // en una pantalla vertical, mas lejos
+  camara.empezar(new THREE.Vector3(0.638, 0.352, 0.685).normalize().multiplyScalar(lejos).add(centro), centro);
+  $('centrar').addEventListener('click', camara.centrar);
+  $('verAyuda').addEventListener('click', () => ayuda.showModal());
+  ayuda.addEventListener('click', (e) => { if (e.target === ayuda || e.target.id === 'cerrarAyuda') ayuda.close(); });
 
   // ---------- panel ----------
   const control = (id, valor, unidad, decimales, alCambiar) => {
@@ -49,12 +55,14 @@
   // La fisica avanza a pasos fijos de 1/120 s, sea cual sea la velocidad de la pantalla.
   const PASO = 1 / 120; let antes = performance.now(), pendiente = 0, lectura = 0;
   function cuadro(ahora) {
-    pendiente += Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
+    const dt = Math.max(0, (ahora - antes) / 1000); antes = ahora;
+    if (!ayuda.open) pendiente += Math.min(0.1, dt); // con la ayuda abierta, el barco espera
+    camara.avanzar(dt);
     while (pendiente >= PASO) { barco.paso(PASO); pendiente -= PASO; }
-    escena.dibujar(barco, mar);
+    escena.dibujar(barco, mar, camara.camara);
     if (ahora - lectura > 150) { lectura = ahora; leer(); }
     requestAnimationFrame(cuadro);
   }
   requestAnimationFrame(cuadro);
-  globalThis.simulador = { barco, mar, casco, escena }; // para probar desde la consola (F12)
+  globalThis.simulador = { barco, mar, casco, escena, camara }; // para probar desde la consola (F12)
 })();

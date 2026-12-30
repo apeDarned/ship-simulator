@@ -6,7 +6,7 @@ Un buque tanque low poly que flota de verdad: la presión del agua se suma en ca
 
 También funciona sin internet: descargar la carpeta y abrir `index.html` con doble clic.
 
-- Arrastrar para girar; rueda o dos dedos para acercar.
+- Cámara: arrastrar gira, Mayús + arrastrar o W A S D desplazan, rueda o Z / X acercan y alejan. En el teléfono, un dedo gira y dos desplazan y acercan. El botón **?** lo explica.
 - Subir la altura del centro de gravedad y pulsar **Empujar** para ver cuándo deja de ser estable.
 
 Las dimensiones del casco son aproximadas. Es un modelo para aprender, no para operar un buque real.
